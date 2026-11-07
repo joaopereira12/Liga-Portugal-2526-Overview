@@ -32,6 +32,13 @@ stats["player_id"] = stats["player_id"].astype(int)
 stats = stats.set_index("player_id")
 
 # Both pickers start empty: nothing is shown until the user picks players.
+# Exception: the profile's "Compare" button sends a player (one-shot
+# "compare_open_a"), who starts as Player A; Player B is left to pick.
+opened_a = st.session_state.pop("compare_open_a", None)
+if opened_a in names:
+    st.session_state["compare_a"] = opened_a
+    st.session_state["compare_b"] = None
+
 # Row 1: the pickers. Row 2: card | radar | card, with the radar vertically
 # centred on the cards.
 pick_a, _, pick_b = st.columns([1, 2, 1])

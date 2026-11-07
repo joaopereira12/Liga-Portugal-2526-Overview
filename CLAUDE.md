@@ -134,7 +134,11 @@ that switches on `args.kind`. Notes:
   `st.switch_page("views/player_detail.py")`, as the players table does. The
   profile pops it and keeps `?player_id=` in the URL so links are shareable.
   Opened from the menu, the profile and compare pages start with no player
-  picked. The profile picker is keyed (`profile_player`) and set through session
+  picked.
+- **Profile to compare**: the profile's Compare button sets the one-shot
+  `st.session_state["compare_open_a"]` and switches page. The compare page
+  pops it, and before its pickers are created it sets `compare_a` to that
+  player and clears `compare_b`. The profile picker is keyed (`profile_player`) and set through session
   state, not `index`, because changing `index` makes Streamlit recreate the
   widget and drop the user's choice.
 - **Team filter**: `players.py` reads `st.session_state["filters"]["teams"]`

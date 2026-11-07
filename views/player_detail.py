@@ -140,16 +140,24 @@ st.html(f"""
 </style>
 """)
 
-# --- Header: identity ---
-st.html(f"""
-<div style="display:flex;align-items:center;gap:16px;margin:4px 0 8px">
-  {crest_img(row["team_id"], 64)}
-  <div>
-    <div style="font-size:2.1rem;font-weight:700;line-height:1.15">{html.escape(selected_name)}</div>
-    <div style="opacity:0.65;margin-top:2px">{html.escape(position)} · {html.escape(team)}</div>
-  </div>
-</div>
-""")
+# --- Header: identity + compare button ---
+head_left, head_right = st.columns([5, 1], vertical_alignment="center")
+with head_left:
+    st.html(f"""
+    <div style="display:flex;align-items:center;gap:16px;margin:4px 0 8px">
+      {crest_img(row["team_id"], 64)}
+      <div>
+        <div style="font-size:2.1rem;font-weight:700;line-height:1.15">{html.escape(selected_name)}</div>
+        <div style="opacity:0.65;margin-top:2px">{html.escape(position)} · {html.escape(team)}</div>
+      </div>
+    </div>
+    """)
+with head_right:
+    if st.button("Compare", icon=":material/compare_arrows:", width="stretch",
+                 help=f"Open the compare page with {selected_name} as Player A"):
+        # one-shot: the compare page reads and removes it
+        st.session_state["compare_open_a"] = player_id
+        st.switch_page("views/compare.py")
 
 # --- KPI cards ---
 kpis = [
