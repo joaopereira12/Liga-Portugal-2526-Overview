@@ -24,8 +24,8 @@ def load_teams() -> pd.DataFrame:
 ['attacking_direction', 'clearance_aerial_won', 'clearance_body_part', 'counterpress', 'dribble_outcome', 'duel_outcome', 'duel_type', 'duration', 'foul_committed_card', 'foul_committed_penalty', 'foul_committed_type', 'foul_won_defensive', 'foul_won_penalty', 'goalkeeper_body_part', 'goalkeeper_outcome', 'goalkeeper_position', 'goalkeeper_technique', 'goalkeeper_type', 'interception_outcome', 'is_controlled_possession', 'is_transition', 'match_id', 'minute', 'obv_against_after', 'obv_against_before', 'obv_against_net', 'obv_for_after', 'obv_for_before', 'obv_for_net', 'obv_total_net', 'out', 'pass_aerial_won', 'pass_angle', 'pass_assisted_shot_id', 'pass_body_part', 'pass_cross', 'pass_goal_assist', 'pass_height', 'pass_length', 'pass_outcome', 'pass_recipient', 'pass_recipient_id', 'pass_shot_assist', 'pass_switch', 'pass_technique', 'pass_through_ball', 'pass_type', 'period', 'play_pattern', 'player', 'player_id', 'position', 'possession', 'possession_team', 'possession_team_id', 'second', 'set_piece_phase', 'shot_aerial_won', 'shot_body_part', 'shot_first_time', 'shot_follows_dribble', 'shot_key_pass_id', 'shot_outcome', 'shot_shot_shot_assist', 'shot_statsbomb_xg', 'shot_technique', 'shot_type', 'substitution_outcome', 'substitution_replacement', 'tactics', 'team', 'team_id', 'timestamp', 'type', 'under_pressure', 'foul_committed_offensive', 'shot_one_on_one', 'shot_open_goal', 'clearance_other', 'location_x', 'location_y', 'pass_end_location_x', 'pass_end_location_y', 'shot_end_location_x', 'shot_end_location_y', 'carry_end_location_x', 'carry_end_location_y', 'goalkeeper_end_location_x', 'goalkeeper_end_location_y']
 '''
 
-# Colunas comuns a todas as listas. Inclui player e player_id, e "type",
-# que é necessário para filtrar cada tipo de evento nas funções load_*.
+# Columns shared by every list. Includes player and player_id, plus "type",
+# which the load_* functions need to filter each event type.
 COLS_BASE = [
     "player", "player_id", "type",
     "match_id", "team_id", "period", "minute", "second",
@@ -56,8 +56,8 @@ COLS_DRIBBLES = COLS_BASE + [
     "obv_for_net",
 ]
 
-# Usada por load_duels e pelas restantes ações defensivas
-# (interceções, clearances, faltas)
+# Used by load_duels and by the other defensive actions
+# (interceptions, clearances, fouls)
 COLS_DEFENSIVE = COLS_BASE + [
     "duel_outcome", "duel_type",
     "interception_outcome",
@@ -100,6 +100,6 @@ def load_dribbles() -> pd.DataFrame:
 
 @st.cache_data
 def load_defensive_actions() -> pd.DataFrame:
-    """Interceções, clearances e faltas (os duelos vêm de load_duels)."""
+    """Interceptions, clearances and fouls (duels come from load_duels)."""
     df = load_events(columns=COLS_DEFENSIVE)
     return df[df["type"].isin(["Interception", "Clearance", "Foul Committed", "Foul Won"])]

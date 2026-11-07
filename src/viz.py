@@ -1,33 +1,33 @@
 """
 src/viz.py
 
-Funções de plotting reutilizáveis. Recebem DataFrames já prontos
-(de src/player_aggregation.py) e devolvem figuras Plotly.
+Reusable plotting functions. They take ready-made DataFrames
+(from src/player_aggregation.py) and return Plotly figures.
 """
 
 import plotly.graph_objects as go
 
-# Dimensões do campo no sistema de coordenadas StatsBomb (120 x 80)
+# Pitch dimensions in the StatsBomb coordinate system (120 x 80)
 PITCH_LENGTH = 120
 PITCH_WIDTH = 80
 
 
 def draw_pitch(fig: go.Figure) -> go.Figure:
-    """Desenha as linhas de um campo de futebol (StatsBomb 120x80) numa figura Plotly."""
+    """Draw football pitch markings (StatsBomb 120x80) on a Plotly figure."""
     shapes = [
-        # contorno
+        # outline
         dict(type="rect", x0=0, y0=0, x1=PITCH_LENGTH, y1=PITCH_WIDTH, line=dict(color="white")),
-        # linha do meio-campo
+        # halfway line
         dict(type="line", x0=60, y0=0, x1=60, y1=PITCH_WIDTH, line=dict(color="white")),
-        # círculo central
+        # centre circle
         dict(type="circle", x0=50, y0=30, x1=70, y1=50, line=dict(color="white")),
-        # grande área esquerda
+        # left penalty area
         dict(type="rect", x0=0, y0=18, x1=18, y1=62, line=dict(color="white")),
-        # grande área direita
+        # right penalty area
         dict(type="rect", x0=102, y0=18, x1=120, y1=62, line=dict(color="white")),
-        # pequena área esquerda
+        # left six-yard box
         dict(type="rect", x0=0, y0=30, x1=6, y1=50, line=dict(color="white")),
-        # pequena área direita
+        # right six-yard box
         dict(type="rect", x0=114, y0=30, x1=120, y1=50, line=dict(color="white")),
     ]
     fig.update_layout(shapes=shapes)
@@ -42,10 +42,10 @@ def draw_pitch(fig: go.Figure) -> go.Figure:
     return fig
 
 
-def plot_heatmap(df, title: str = "Mapa de Calor") -> go.Figure:
+def plot_heatmap(df, title: str = "Heatmap") -> go.Figure:
     """
-    Heatmap de densidade sobre o campo, a partir de um DataFrame com
-    colunas location_x, location_y (ver player_heatmap_data).
+    Density heatmap over the pitch, from a DataFrame with
+    location_x, location_y columns (see player_heatmap_data).
     """
     fig = go.Figure()
 
@@ -71,21 +71,21 @@ def plot_heatmap(df, title: str = "Mapa de Calor") -> go.Figure:
     return fig
 
 
-def plot_radar(data, title: str = "Perfil do Jogador") -> go.Figure:
+def plot_radar(data, title: str = "Player Profile") -> go.Figure:
     """
-    Radar chart de percentis. `data` é o DataFrame de player_radar_data()
-    (colunas: metrica, valor, percentil).
+    Percentile radar chart. `data` is the DataFrame from player_radar_data()
+    (columns: metric, value, percentile).
     """
-    categorias = data["metrica"].tolist()
-    valores = data["percentil"].tolist()
-    # fecha o polígono repetindo o primeiro ponto
-    categorias_fechado = categorias + [categorias[0]]
-    valores_fechado = valores + [valores[0]]
+    categories = data["metric"].tolist()
+    values = data["percentile"].tolist()
+    # close the polygon by repeating the first point
+    categories_closed = categories + [categories[0]]
+    values_closed = values + [values[0]]
 
     fig = go.Figure()
     fig.add_trace(go.Scatterpolar(
-        r=valores_fechado,
-        theta=categorias_fechado,
+        r=values_closed,
+        theta=categories_closed,
         fill="toself",
         name=title,
     ))
@@ -98,23 +98,23 @@ def plot_radar(data, title: str = "Perfil do Jogador") -> go.Figure:
     return fig
 
 
-def plot_radar_comparison(data, title: str = "Comparação de Jogadores") -> go.Figure:
+def plot_radar_comparison(data, title: str = "Player Comparison") -> go.Figure:
     """
-    Radar chart com vários jogadores sobrepostos.
-    `data` é o DataFrame de compare_players_radar() (colunas: player, metrica, percentil).
+    Radar chart with several players overlaid.
+    `data` is the DataFrame from compare_players_radar() (columns: player, metric, percentile).
     """
     fig = go.Figure()
 
     for player_name in data["player"].unique():
         subset = data[data["player"] == player_name]
-        categorias = subset["metrica"].tolist()
-        valores = subset["percentil"].tolist()
-        categorias_fechado = categorias + [categorias[0]]
-        valores_fechado = valores + [valores[0]]
+        categories = subset["metric"].tolist()
+        values = subset["percentile"].tolist()
+        categories_closed = categories + [categories[0]]
+        values_closed = values + [values[0]]
 
         fig.add_trace(go.Scatterpolar(
-            r=valores_fechado,
-            theta=categorias_fechado,
+            r=values_closed,
+            theta=categories_closed,
             fill="toself",
             name=player_name,
             opacity=0.6,
@@ -130,7 +130,7 @@ def plot_radar_comparison(data, title: str = "Comparação de Jogadores") -> go.
 
 
 def plot_ranking_bar(df, x_col: str, y_col: str = "player", title: str = "", top_n: int = 15) -> go.Figure:
-    """Bar chart horizontal para rankings (ex: top 15 goleadores)."""
+    """Horizontal bar chart for rankings (e.g. top 15 scorers)."""
     subset = df.nlargest(top_n, x_col).sort_values(x_col)
     fig = go.Figure(go.Bar(
         x=subset[x_col],

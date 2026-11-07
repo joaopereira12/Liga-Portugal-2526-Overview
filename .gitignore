@@ -216,3 +216,7 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# PitchKit component (React): ignore dependencies, keep the build
+node_modules/
+!src/components/pitchkit/frontend/dist/

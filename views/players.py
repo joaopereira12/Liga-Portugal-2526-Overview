@@ -1,8 +1,8 @@
 """
 views/players.py
 
-Página de rankings: estatísticas gerais de todos os jogadores,
-com rankings de golos, interceções, assistências, etc.
+Rankings page: general stats for every player,
+with rankings for goals, interceptions, assists, etc.
 """
 
 import streamlit as st
@@ -11,59 +11,60 @@ from src.loaders import load_teams
 from src.player_aggregation import player_full_stats
 from src.viz import plot_ranking_bar
 
-st.title("⚽ Jogadores — Estatísticas Gerais")
+st.title("⚽ Players — General Stats")
 
 stats = player_full_stats()
 
-filtros = st.session_state.get("filtros", {})
-if filtros.get("equipas"):
-    equipas = load_teams()
-    team_ids_sel = equipas[equipas["nome"].isin(filtros["equipas"])]["team_id"]
-    stats = stats[stats["team_id"].isin(team_ids_sel)]
+filters = st.session_state.get("filters", {})
+if filters.get("teams"):
+    teams = load_teams()
+    selected_team_ids = teams[teams["nome"].isin(filters["teams"])]["team_id"]
+    stats = stats[stats["team_id"].isin(selected_team_ids)]
 
-st.subheader("Tabela completa")
-st.caption("Clica no nome de um jogador para abrir o perfil.")
+st.subheader("Full table")
+st.caption("Click a player's name to open their profile.")
 
-COLUNAS_VISIVEIS = [
-    "player", "position", "golos", "xg", "assistencias", "passes_chave",
-    "pct_passe_certo", "dribles_certos", "duelos_ganhos",
-    "intercecoes", "clearances", "faltas_cometidas",
+VISIBLE_COLUMNS = [
+    "player", "position", "goals", "xg", "assists", "key_passes",
+    "pass_completion_pct", "successful_dribbles", "duels_won",
+    "interceptions", "clearances", "fouls_committed",
 ]
 
-# player_id fica na tabela (para sabermos que jogador foi clicado) mas escondido
-# com column_order. O reset_index garante que a posição da linha = .iloc.
-tabela = stats.sort_values("golos", ascending=False).reset_index(drop=True)
+# player_id stays in the table (so we know which player was clicked) but is
+# hidden with column_order. reset_index makes the row position match .iloc.
+table = stats.sort_values("goals", ascending=False).reset_index(drop=True)
 
-evento = st.dataframe(
-    tabela,
+event = st.dataframe(
+    table,
     width="stretch",
     hide_index=True,
-    column_order=COLUNAS_VISIVEIS,
+    column_order=VISIBLE_COLUMNS,
     column_config={
-        "player": st.column_config.TextColumn("Jogador"),
-        "position": "Posição",
-        "golos": "Golos",
+        "player": st.column_config.TextColumn("Player"),
+        "position": "Position",
+        "goals": "Goals",
         "xg": st.column_config.NumberColumn("xG", format="%.2f"),
-        "assistencias": "Assist.",
-        "passes_chave": "Passes-chave",
-        "pct_passe_certo": st.column_config.NumberColumn("% Passe", format="%.1f"),
-        "dribles_certos": "Dribles",
-        "duelos_ganhos": "Duelos ganhos",
-        "intercecoes": "Interceções",
+        "assists": "Assists",
+        "key_passes": "Key passes",
+        "pass_completion_pct": st.column_config.NumberColumn("Pass %", format="%.1f"),
+        "successful_dribbles": "Dribbles",
+        "duels_won": "Duels won",
+        "interceptions": "Interceptions",
         "clearances": "Clearances",
-        "faltas_cometidas": "Faltas",
+        "fouls_committed": "Fouls",
     },
     on_select="rerun",
-    selection_mode="single-cell",  # clicar numa célula, sem coluna de checkboxes
-    key="tabela_jogadores",
+    selection_mode="single-cell",  # click a cell, without a checkbox column
+    key="players_table",
 )
 
-# Só reage a cliques na coluna do nome; cliques noutras colunas são ignorados.
-celulas = evento.selection.cells
-if celulas:
-    linha, coluna = celulas[0]
-    if coluna == "player":
-        st.session_state["selected_player_id"] = int(tabela.iloc[linha]["player_id"])
+# Only reacts to clicks in the name column; clicks in other columns are ignored.
+cells = event.selection.cells
+if cells:
+    row_idx, column = cells[0]
+    if column == "player":
+        # one-shot: the profile page reads and removes it
+        st.session_state["open_player_id"] = int(table.iloc[row_idx]["player_id"])
         st.switch_page("views/player_detail.py")
 
 st.divider()
@@ -71,20 +72,24 @@ st.subheader("Rankings")
 
 col1, col2 = st.columns(2)
 
+METRIC_LABELS = {
+    "goals": "Goals", "xg": "xG", "assists": "Assists",
+    "key_passes": "Key passes", "successful_dribbles": "Successful dribbles",
+    "duels_won": "Duels won", "interceptions": "Interceptions",
+    "clearances": "Clearances",
+}
+
 with col1:
-    metrica = st.selectbox(
-        "Métrica",
-        options=["golos", "xg", "assistencias", "passes_chave",
-                 "dribles_certos", "duelos_ganhos", "intercecoes", "clearances"],
-        format_func=lambda x: {
-            "golos": "Golos", "xg": "xG", "assistencias": "Assistências",
-            "passes_chave": "Passes-chave", "dribles_certos": "Dribles Certos",
-            "duelos_ganhos": "Duelos Ganhos", "intercecoes": "Interceções",
-            "clearances": "Clearances",
-        }[x],
+    metric = st.selectbox(
+        "Metric",
+        options=list(METRIC_LABELS),
+        format_func=lambda x: METRIC_LABELS[x],
     )
 with col2:
     top_n = st.slider("Top N", min_value=5, max_value=30, value=15)
 
-fig = plot_ranking_bar(stats, x_col=metrica, y_col="player", title=f"Top {top_n} — {metrica}", top_n=top_n)
+fig = plot_ranking_bar(
+    stats, x_col=metric, y_col="player",
+    title=f"Top {top_n} — {METRIC_LABELS[metric]}", top_n=top_n,
+)
 st.plotly_chart(fig, use_container_width=True)
